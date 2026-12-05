@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102944">
+  <title>C620 台架测试</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell">
+      <div class="topline">
+        <span class="platform"><span class="port-icon" aria-hidden="true"></span>M3508 / C620</span>
+        <span class="bus-format">CAN 2.0 <span>·</span> 1 Mbit/s</span>
+      </div>
+      <div class="title-row">
+        <div>
+          <h1>C620 台架测试</h1>
+          <p>通过 USB-CAN 查看电调反馈并测试转矩电流指令。</p>
+        </div>
+        <span class="connection" id="connection"><i></i><span id="connection-label">未连接</span></span>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="connect-panel panel" aria-labelledby="connect-heading">
+      <div>
+        <h2 id="connect-heading">CAN 接口</h2>
+        <p id="link-hint">装好驱动后连接 XCAN，或使用模拟模式。</p>
+      </div>
+      <div class="connect-actions">
+        <select id="channel" aria-label="PCAN USB 通道"><option value="PCAN_USBBUS1">PCAN_USBBUS1</option></select>
+        <button id="connect" class="primary" type="button">连接 XCAN</button>
+        <button id="demo" class="secondary" type="button">模拟模式</button>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel feedback-panel" aria-labelledby="feedback-heading">
+        <div class="section-heading">
+          <h2 id="feedback-heading">电调反馈</h2>
+          <span class="pill" id="feedback-id">等待报文</span>
+        </div>
+        <div class="metrics">
+          <div><span>转子转速</span><strong id="rpm">—</strong><small>rpm</small></div>
+          <div><span>实际转矩电流</span><strong id="current">—</strong><small>原始值</small></div>
+          <div><span>转子角度</span><strong id="angle">—</strong><small>°</small></div>
+          <div><span>电机温度</span><strong id="temp">—</strong><small>°C</small></div>
+        </div>
+        <div class="chart-head">
+          <h3>电流记录</h3>
+          <div class="legend"><span><i></i>实际值</span><span><i></i>设定值</span></div>
+        </div>
+        <div class="plot">
+          <canvas id="chart" role="img" aria-label="过去 8 秒的电流原始值曲线"></canvas>
+          <p id="chart-empty">有电调反馈后显示曲线</p>
+        </div>
+        <div class="rx-line"><span id="rx-text">RX <code>—</code></span><span id="rate">— 帧/s</span></div>
+      </section>
+
+      <section class="panel control-panel" aria-labelledby="control-heading">
+        <div class="section-heading">
+          <h2 id="control-heading">电机控制</h2>
+          <span class="pill" id="readiness">待连接</span>
+        </div>
+        <form id="motion-form">
+          <label class="mode-field">运行模式
+            <select id="mode"><option value="pulse">电流脉冲</option><option value="speed">持续转动</option></select>
+          </label>
+          <div class="field-row">
+            <label>电调 ID<select id="motor"><option value="1">1</option></select></label>
+            <label id="pulse-width">宽度<select id="duration"><option value="100">100 ms</option><option value="200" selected>200 ms</option><option value="300">300 ms</option></select></label>
+            <label id="speed-field" hidden>目标转子转速 (rpm)
+              <input id="target-rpm" type="number" min="-1000" max="1000" step="1" value="500" disabled required>
+            </label>
+          </div>
+          <label class="raw-label"><strong id="raw-label">电流设定</strong> <span>原始值</span><input id="raw" type="number" min="-1600" max="1600" step="1" value="800" required></label>
+          <p class="amps" id="amps">约 +0.98 A</p>
+          <div class="frame" id="preview">
+            <div><span>发送预览</span><code id="tx-id">0x200</code><span>标准 · DLC 8</span></div>
+            <output id="tx-bytes" for="motor raw">03 20 00 00 00 00 00 00</output>
+          </div>
+          <div class="action-row">
+            <button id="send" class="primary" type="submit" disabled>发送脉冲</button>
+            <button id="zero" class="stop" type="button" disabled>归零电流</button>
+          </div>
+        </form>
+        <p id="speed-hint" class="speed-hint" hidden>负转速为反转。保持此页面连接，点击归零结束运行。</p>
+        <div class="results" aria-live="polite">
+          <p id="result">脉冲结束后自动归零。</p>
+          <p id="last-tx"></p>
+          <p class="error" id="error" role="alert" hidden></p>
+        </div>
+      </section>
+    </div>
+    <footer>实机测试前固定电机并让输出轴空载。异常时直接切断电调 24 V 电源。<a href="/manuals/dm4310-v11.pdf" target="_blank" rel="noopener">DM4310 V1.1 手册 ↗</a><a href="/manuals/dm4310-v12.pdf" target="_blank" rel="noopener">V1.2 手册 ↗</a></footer>
+  </main>
+</body>
+</html>
